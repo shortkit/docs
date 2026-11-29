@@ -109,6 +109,10 @@ const { data: events, pagination } = await resp.json();
 
 Uses page-based pagination. Pass `page` to navigate through results. The response includes `pagination.total`, `pagination.total_pages`, and the current `pagination.page`. Results are ordered by timestamp descending (newest first).
 
+<Note>
+  Events that share a timestamp — common when the SDK batches a burst of events at one instant — are ordered by event `id`. This tie-break makes the sequence deterministic, so repeated calls return the same order and page boundaries stay stable.
+</Note>
+
 ## Filtering by time range
 
 Use the `timeframe[]` query parameter to specify a time window:
