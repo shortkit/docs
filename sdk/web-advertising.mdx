@@ -45,17 +45,19 @@ The Web SDK inserts ads between content items in a feed. You pick the sources a 
     The helper allows `google` only when the banner's answer meets Google's consent requirements. When the viewer changes their answer, the helper updates the SDK. An explicit `setAdvertisingConsent` call always wins over the helper. Call `stop()` before you destroy the SDK.
   </Step>
   <Step title="Attach the placement to the feed">
-    Pass the placement key and, for the Google sources, the ad units this page agrees to serve.
+    Pass the placement key. Include `gptDisplay` and `gptNative` to opt the page into the Google display and native sources. The server chooses which ad unit each slot serves.
 
     ```js app.js
     const feed = sk.createFeed(document.getElementById('feed'));
 
     feed.setAdvertising({
       placementKey: 'plc_web_home_feed',
-      gptNative: { adUnitIds: ['/12345678/news/feed-native'] },
-      gptDisplay: { adUnitPaths: ['/12345678/news/feed-display'] },
+      gptNative: {},
+      gptDisplay: {},
     });
     ```
+
+    Passing a source key as an object opts the page into that source. The object can be empty, or carry only the display [header-bidding hooks](#header-bidding-for-display-slots). The server picks the ad unit from the placement's source configuration. Omit a key to opt the page out of that source; a page that passes neither serves no Google ads.
 
     Calling `setAdvertising` again replaces the configuration.
   </Step>
@@ -79,21 +81,25 @@ A placement can serve several sources. The server picks the ad for each slot fro
 | Source | Consent key | Page configuration | What renders |
 |---|---|---|---|
 | Direct campaigns (`direct_upload`) | `direct` | None | A video or image creative from your own campaigns. |
-| Google native (`google_native`) | `google` | `gptNative.adUnitIds` -- the native ad units this page allows. The server chooses the unit. | A fluid native ad from Google Ad Manager, scrolled and snapped like a content cell. |
-| Google Ad Manager display (`gam_display`) | `google` | `gptDisplay.adUnitPaths` -- the display ad unit paths this page allows. The server chooses the unit and sizes. | A fixed-size display creative (for example 300x250 or 300x600) centred in the feed cell. Supports host-run header bidding, see below. |
+| Google native (`google_native`) | `google` | `gptNative` present as an object. The server chooses the ad unit. | A fluid native ad from Google Ad Manager, scrolled and snapped like a content cell. |
+| Google Ad Manager display (`gam_display`) | `google` | `gptDisplay` present as an object. The server chooses the ad unit and sizes. | A fixed-size display creative (for example 300x250 or 300x600) centred in the feed cell. Supports host-run header bidding, see below. |
 | Google Ad Manager video, VAST with PAL (`gam_vast_pal`) | `google` | None | A video ad from your Ad Manager ad tag. |
 
-The `gptNative` and `gptDisplay` allowlists are an agreement from the page, not a request: the SDK only renders an ad whose unit is in the list. Leave a key out to opt the page out of that source. `google_swipeable` is a native-only source; it is never served on web.
+Giving `gptNative` or `gptDisplay` as an object opts the page into that source; leave a key out to opt the page out of it. The server chooses the ad unit for each slot from the placement's source configuration, so the page does not name ad units. `google_swipeable` is a native-only source; it is never served on web.
+
+<Note>
+  Earlier Web SDK versions took `gptNative.adUnitIds` and `gptDisplay.adUnitPaths` lists to allow specific ad units from the page. Both lists are deprecated as of 0.6.5: they are accepted and ignored, and the server chooses the ad unit. Remove them from your `setAdvertising` call.
+</Note>
 
 ## Disclosure label
 
-Every web ad cell shows a disclosure label. The default is `Sponsored`. Set `disclosureLabel` to change it (up to 40 printable characters). A label that breaks this limit, or an empty or malformed ad-unit list, makes the whole `setAdvertising` call be ignored silently, so validate the values you pass:
+Every web ad cell shows a disclosure label. The default is `Sponsored`. Set `disclosureLabel` to change it (up to 40 printable characters). A label that breaks this limit makes the whole `setAdvertising` call be ignored silently, so validate the value you pass:
 
 ```js app.js
 feed.setAdvertising({
   placementKey: 'plc_web_home_feed',
   disclosureLabel: 'Anzeige',
-  gptDisplay: { adUnitPaths: ['/12345678/news/feed-display'] },
+  gptDisplay: {},
 });
 ```
 
@@ -132,8 +138,6 @@ feed.setAdvertising({
   placementKey: 'plc_web_home_feed',
   disclosureLabel: 'Anzeige',
   gptDisplay: {
-    adUnitPaths: ['/12345678/news/feed-display'],
-
     beforeAdRequest: ({ elementId, sizes, timeoutMs }) =>
       new Promise((resolve) => {
         pbjs.que.push(() => {
