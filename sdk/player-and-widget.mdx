@@ -279,6 +279,10 @@ The player does not manage its own visibility lifecycle. Call `activate()` when 
 
 On React Native, use the `active` prop instead of method calls. It defaults to the value of `config.autoplay` (which is `true` by default). Set it to `false` to pause and `true` to resume.
 
+<Note>
+  **Web:** the single player reports a terminal playback failure through its `error` event (`createPlayer`'s `onError` option, or `<ShortKitPlayer onError>`): `{ contentId, playbackId, code: 'playback_failed', message }`. It fires only after the SDK's bounded recovery attempts are spent. Call `player.retry()` to reload the item. See [Playback errors and recovery](/sdk/player#playback-errors-and-recovery).
+</Note>
+
 ```tsx
 <ShortKitPlayer
   contentItem={item}

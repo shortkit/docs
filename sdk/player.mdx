@@ -267,6 +267,7 @@ Commands are fire-and-forget methods that control playback. The SDK routes each 
     sk.player.selectCaptionTrack('en');
     sk.player.sendContentSignal('positive');
     sk.player.skipToNext();
+    sk.player.retry();
     ```
   </Tab>
 </Tabs>
@@ -288,6 +289,7 @@ Commands are fire-and-forget methods that control playback. The SDK routes each 
 | `setCaptionsEnabled(_:)` | Enable or disable caption rendering. |
 | `selectCaptionTrack(language:)` | Select a caption track by BCP 47 language code (e.g. `"en"`, `"es"`). |
 | `seekThumbnail(at:)` | Returns a storyboard thumbnail for the given time, or `nil` if the storyboard is not yet loaded. |
+| `retry()` | Reload the current item after a terminal playback error and resume playback. **Web only.** See [Playback errors and recovery](#playback-errors-and-recovery). |
 
 ## Player state machine
 
@@ -329,6 +331,58 @@ idle -> loading -> ready -> playing -> paused -> playing  (tap to pause/resume)
 playing -> playing + didLoop event                         (looping content)
 any state -> error                                         (unrecoverable failure)
 ```
+
+## Playback errors and recovery
+
+<Note>
+  This section describes the Web SDK. On iOS, Android, React Native and Flutter, playback errors surface through the `error` case of [`PlayerState`](#player-state-machine).
+</Note>
+
+The Web SDK recovers from playback failures on its own before reporting anything. A fatal error on the playing item starts a recovery episode of up to three bounded attempts, backing off 1, 2 and 4 seconds. A network failure reloads the source at the last known position; a decode error is recovered in place; a protected item requests a fresh signed streaming URL first. An item that waits with no progress for 12 seconds is treated as a failure and spends one attempt. Start-path requests are retried at 3 and 8 seconds and given up at 15 seconds. Errors the SDK recovers from are not reported.
+
+When every attempt is spent, the feed publishes a terminal error once per failure: `playerState` becomes `{ error }` and an `error` event fires. The state stays terminal until the player gets a new item or you call `retry()`.
+
+### retry()
+
+Call `retry()` to load the current item again after a terminal error. It starts a fresh recovery episode — a new signed streaming URL for a protected item, the source reloaded at the last known position, and playback resumed — and publishes `loading` as it starts. A call made while a reload is already under way is ignored. `play()` and `seekAndPlay()` in the `{ error }` state behave the same way.
+
+`retry()` is available on `sk.player`, the feed handle, the overlay's scoped player, and `useShortKitPlayer()`.
+
+```js
+sk.player.on('error', (e) => {
+  console.warn(`Playback failed (${e.kind}): ${e.message}`);
+  showRetryButton(() => sk.player.retry());
+});
+```
+
+### error event
+
+The `error` event fires once when the feed gives up on an item.
+
+```js
+// Emitted via sk.player.on('error', fn)
+{
+  contentId: 'ct_8d2f1a9c4b',
+  playbackId: 'pb_3e7a9f21c0',
+  code: 'playback_failed',
+  message: 'Playback failed after 3 attempts',
+  kind: 'network',          // 'network' | 'media' | 'stall' | 'api' | 'other'
+  details: 'source_unavailable',
+  status: 403,              // HTTP status when known
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `contentId` | `string` | ID of the content that failed. |
+| `playbackId` | `string` | Playback ID of the failed item. |
+| `code` | `string` | Always `'playback_failed'`. |
+| `message` | `string` | Human-readable description of the failure. |
+| `kind` | `string` | What failed: `'network'`, `'media'`, `'stall'`, `'api'`, or `'other'`. |
+| `details` | `string` | More specific detail — e.g. `mediaElementError`, `no_progress`, `source_unavailable`, or the underlying error detail. |
+| `status` | `number` | The HTTP status when the failure came from a request, when known. |
+
+Recovered errors are not counted as failures; only a terminal failure is reported, once, as a playback error.
 
 ## Player event types
 
