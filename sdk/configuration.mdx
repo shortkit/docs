@@ -235,6 +235,10 @@ On initialization, the SDK pre-fetches the first feed page, pre-warms the CDN co
 | `filter` | `FeedFilter?` | `nil` | Server-side content filter. When set, the SDK fetches only content matching the filter criteria. See [FeedFilter](#feedfilter) below. |
 | `pullToRefreshEnabled` | `Bool` | `true` (`false` on Web) | Whether the user can pull down at the top of the feed to refresh it. Algorithmic feeds refetch from the first page; custom feeds wait for you to supply items with `setFeedItems()`. Web defaults to `false`; set `true` to enable the gesture. Feeds opened from a tile group, widget or player never allow pull-to-refresh. |
 
+<Note>
+  **Web:** when a feed is set to start with sound (`muteOnStart: false`, or unmuted by the host) and the browser's autoplay policy refuses it, the feed falls back to muted — `isMuted` becomes `true` and `onMutedChanged` fires — and, if muted autoplay is also refused, to paused. Later items start muted without asking for sound again. The SDK never restores sound on its own; call `setMuted(false)` from a user gesture.
+</Note>
+
 <Tabs>
   <Tab title="Swift">
     ```swift
