@@ -220,6 +220,10 @@ Pass a factory closure to `.custom`. The closure returns a view conforming to `F
       <ShortKitFeed />
     </ShortKitProvider>
     ```
+
+    <Note>
+      When you push a screen over the feed on its own navigation stack — a product page, a detail view — and then pop back, your overlay re-activates on its own when it returns to the screen. The `useShortKitPlayer()` hook re-emits the current `isActive`, `playerState`, and `time`, so the first tap after returning acts on the live playback state instead of the state the overlay last saw before the push. While the overlay is covered it emits nothing; on return, `playerState` reflects the live value and may settle to the current state a moment after the feed reappears. This applies to custom overlays on the feed, the standalone player, and the widget.
+    </Note>
   </Tab>
 </Tabs>
 
