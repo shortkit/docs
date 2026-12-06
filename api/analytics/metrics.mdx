@@ -99,3 +99,14 @@ curl "https://api.shortkit.dev/v1/metrics/video_startup_time/breakdown?dimension
 <Note>
   `sdk_version` is also returned as a field on each row of `GET /v1/views`, `GET /v1/views/{view_id}`, and the JSON `GET /v1/exports/views` (`null` when the view has none, for example Web SDK views). The CSV export columns are unchanged.
 </Note>
+
+<Note>
+  `session_id` is returned as a field on each row of `GET /v1/views` and `GET /v1/views/{view_id}`, as the last field after `sdk_version` (`null` when the view belongs to no feed session). The JSON and CSV exports are unchanged.
+
+  `GET /v1/views` also accepts a `session_id` query parameter that keeps only the views of that feed session. The match is exact — a view with no session never matches. An empty value is ignored. A value longer than 256 characters returns a `400 invalid_request`. Combine it with the timeframe, `filters[]`, `viewer_id`, `content_id`, `include[]` and pagination.
+
+  ```bash
+  curl "https://api.shortkit.dev/v1/views?session_id=9f8b2c1a-4d7e-4f3a-b6c2-1e0d5a9c7b84&timeframe[]=7:days" \
+    -H "Authorization: Bearer sk_liv..._key"
+  ```
+</Note>
