@@ -1,0 +1,109 @@
+---
+title: "List SDK Releases"
+api: "GET /v1/sdk-releases"
+description: "Lists the SDK versions that reached release size among your viewers in a timeframe, with the day each was released."
+keywords: ["sdk version", "release", "errors chart", "analytics", "adoption"]
+---
+
+Returns the SDK versions that reached release size among your org's viewers over a timeframe, with the day each one was released. The analytics **Errors** chart draws these as dated marks so you can line up a change in errors with the SDK release that preceded it.
+
+This endpoint requires a **secret key**.
+
+## When a version is marked
+
+A version is released on the first day, in your org's local timezone, that it meets both of these on the same day:
+
+- At least **1%** of that day's views.
+- At least **20** views.
+
+The release is reported only when the version first crosses 1% inside the timeframe, and after the first day on which any version reached release size. A long-standing minority version is treated as already released, so its first busy day is not reported as new.
+
+Views with no SDK version — for example Web SDK views — count toward the day's view total but are never marked as a release.
+
+## Query parameters
+
+<ParamField query="timeframe[]" type="string">
+  Time range. Relative (`30:days`, `90:days`) or absolute (two Unix timestamps). See [Timeframes](/api/analytics/metrics#timeframes).
+</ParamField>
+
+<ParamField query="filters[]" type="string">
+  Narrow the views to one dimension value, as `dimension:value` (for example `os_name:iOS`). Repeat to combine dimensions. The filter is applied to both the version's views and the day's total. See [Dimensions](/api/analytics/metrics#dimensions) for the full list.
+</ParamField>
+
+## Response fields
+
+<ResponseField name="sdk_version" type="string">
+  The SDK release that reached release size.
+</ResponseField>
+
+<ResponseField name="date" type="string">
+  The org-local day the version was released — the first day it met both thresholds.
+</ResponseField>
+
+<ResponseField name="share" type="number">
+  The version's share of that day's views on its release day, as a fraction between `0` and `1`.
+</ResponseField>
+
+<ResponseField name="first_seen" type="string">
+  Timestamp of the version's first view in the scanned range.
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl "https://api.shortkit.dev/v1/sdk-releases?timeframe[]=90:days" \
+  -H "Authorization: Bearer sk_liv..._key"
+```
+
+```python Python
+import requests
+
+resp = requests.get(
+    "https://api.shortkit.dev/v1/sdk-releases",
+    headers={"Authorization": "Bearer sk_liv..._key"},
+    params={"timeframe[]": "90:days"},
+)
+releases = resp.json()["data"]
+for r in releases:
+    print(f"{r['date']}: {r['sdk_version']} ({r['share']:.0%} of views)")
+```
+
+```javascript Node.js
+const resp = await fetch(
+  "https://api.shortkit.dev/v1/sdk-releases?timeframe[]=90:days",
+  {
+    headers: { Authorization: "Bearer sk_liv..._key" },
+  }
+);
+const { data: releases } = await resp.json();
+releases.forEach(({ date, sdk_version, share }) =>
+  console.log(`${date}: ${sdk_version} (${Math.round(share * 100)}% of views)`)
+);
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200
+{
+  "data": [
+    { "sdk_version": "0.2.93", "date": "2026-09-18", "share": 0.42, "first_seen": "2026-09-15T09:12:04Z" },
+    { "sdk_version": "0.2.95", "date": "2026-10-26", "share": 0.51, "first_seen": "2026-10-24T14:03:51Z" },
+    { "sdk_version": "0.2.97", "date": "2026-11-21", "share": 0.37, "first_seen": "2026-11-19T22:47:18Z" },
+    { "sdk_version": "0.3.16", "date": "2026-12-03", "share": 0.44, "first_seen": "2026-12-01T06:31:27Z" }
+  ],
+  "timeframe": [1757548800, 1765324800],
+  "meta": {
+    "request_id": "req_r004"
+  }
+}
+```
+</ResponseExample>
+
+Results are ordered oldest first. The `data` array is empty when nothing reached release size in the timeframe.
+
+<Note>
+  Filtering to a single SDK version makes that version the whole day's total, so it is treated as released from the first day of data and nothing is marked.
+</Note>
+
+<Note>
+  On an org with low-traffic days, a test or pre-release build can briefly cross 1% on a single day and be reported. Treat a one-day mark on a small org as provisional.
+</Note>

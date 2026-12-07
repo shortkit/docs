@@ -161,7 +161,8 @@
                   "api/analytics/list-events",
                   "api/analytics/metrics",
                   "api/analytics/get-metric",
-                  "api/analytics/get-timeseries"
+                  "api/analytics/get-timeseries",
+                  "api/analytics/sdk-releases"
                 ]
               },
               {
